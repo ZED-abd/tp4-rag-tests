@@ -3,3 +3,4 @@
 *.iml
 .env*
 /src/main/resources/ml.pdf
+/src/main/resources/sql.pdf
