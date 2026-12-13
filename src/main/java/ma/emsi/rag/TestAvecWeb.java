@@ -6,6 +6,7 @@ import dev.langchain4j.model.embedding.onnx.bgesmallenv15q.BgeSmallEnV15Quantize
 import dev.langchain4j.model.google.genai.GoogleGenAiChatModel;
 import dev.langchain4j.model.input.PromptTemplate;
 import dev.langchain4j.rag.DefaultRetrievalAugmentor;
+import dev.langchain4j.rag.content.Content;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
 import dev.langchain4j.rag.content.retriever.WebSearchContentRetriever;
 import dev.langchain4j.rag.query.router.DefaultQueryRouter;
@@ -16,53 +17,41 @@ import dev.langchain4j.web.search.tavily.TavilyWebSearchEngine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Scanner;
 
 // Recherche Web avec Tavily et routage intelligent assistés par IA (voir IA.md)
 public class TestAvecWeb {
     private static final Logger LOG = LoggerFactory.getLogger(TestAvecWeb.class);
 
     public static void main(String[] args) {
-        var gemini = GoogleGenAiChatModel.builder()
+        GoogleGenAiChatModel gemini = GoogleGenAiChatModel.builder()
                 .apiKey(cle("GEMINI_KEY"))
                 .modelName("gemini-3.1-flash-lite")
                 .logRequests(true)
                 .logResponses(true)
                 .build();
 
-        var tavily = TavilyWebSearchEngine.builder()
+        TavilyWebSearchEngine tavily = TavilyWebSearchEngine.builder()
                 .apiKey(cle("TAVILY_API_KEY"))
                 .build();
-        var web = WebSearchContentRetriever.builder()
+        WebSearchContentRetriever web = WebSearchContentRetriever.builder()
                 .webSearchEngine(tavily)
                 .maxResults(2)
                 .build();
-        var pdf = IndexationPdf.indexer("ml.pdf", new BgeSmallEnV15QuantizedEmbeddingModel());
+        ContentRetriever pdf = IndexationPdf.indexer("ml.pdf", new BgeSmallEnV15QuantizedEmbeddingModel());
 
         boolean comparer = args.length > 0 && "--defaut".equals(args[0]);
         Assistant assistant = creerAssistant(gemini, pdf, web, comparer);
-        try (Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8)) {
-            System.out.println("Posez votre question (fin pour quitter).");
-            while (scanner.hasNextLine()) {
-                String question = scanner.nextLine().strip();
-                if ("fin".equalsIgnoreCase(question)) {
-                    break;
-                }
-                if (!question.isBlank()) {
-                    System.out.println("Assistant : " + assistant.chat(question));
-                }
-            }
-        }
+        Conversation.conversationAvec(assistant);
     }
 
     static Assistant creerAssistant(ChatModel modele, ContentRetriever pdf,
                                     ContentRetriever web, boolean comparer) {
         ContentRetriever rechercheWeb = requete -> {
             LOG.info("Routage vers le Web (Tavily)");
-            var resultats = web.retrieve(requete);
+            List<Content> resultats = web.retrieve(requete);
             LOG.info("Nombre de résultats Tavily : {}", resultats.size());
             return resultats;
         };
@@ -72,7 +61,7 @@ public class TestAvecWeb {
                 ? new DefaultQueryRouter(pdf, rechercheWeb)
                 : routeurIntelligent(modele, pdf, rechercheWeb);
         LOG.info("Routeur actif : {}", routeur.getClass().getSimpleName());
-        var augmentor = DefaultRetrievalAugmentor.builder()
+        DefaultRetrievalAugmentor augmentor = DefaultRetrievalAugmentor.builder()
                 .queryRouter(routeur)
                 .build();
 
@@ -94,7 +83,7 @@ public class TestAvecWeb {
                 + "et les compléments externes au cours.");
 
         // La LinkedHashMap garantit que le PDF porte le numéro 1 et le Web le numéro 2.
-        var prompt = PromptTemplate.from("""
+        PromptTemplate prompt = PromptTemplate.from("""
                 Choisis les sources utiles pour répondre à la question.
                 {{options}}
                 Réponds uniquement par 1, 2 ou 1,2 selon ces règles :
