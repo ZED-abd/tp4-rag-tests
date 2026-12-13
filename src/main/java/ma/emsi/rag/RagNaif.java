@@ -46,9 +46,14 @@ public class RagNaif {
                 .minScore(0.5)
                 .build();
 
+        // Bonus : dans les logs de GoogleGenAiChatModel, repérer « Request » puis « messages ».
+        // Dans le dernier UserMessage, « Answer using the following information: »
+        // sépare la question des extraits du cours récupérés par le retriever.
         var gemini = GoogleGenAiChatModel.builder()
                 .apiKey(cle)
                 .modelName("gemini-3.1-flash-lite")
+                .logRequests(true)
+                .logResponses(true)
                 .build();
 
         Assistant assistant = AiServices.builder(Assistant.class)
