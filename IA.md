@@ -14,3 +14,13 @@ Ils sont conservés localement et exclus de Git.
 | --- | --- | --- |
 | 1 | `ml.pdf` | Cours d’intelligence artificielle du TP 2 |
 | 2 | `sql.pdf` | Cours de bases de données `SQL_3IIR_2024_2025.pdf` |
+
+## Test 4 — Quand consulter le cours ?
+
+Codex a aidé à écrire la classe interne `RouteurPasDeRag` et son `PromptTemplate`.
+Le routeur demande à Gemini de classer chaque message. Seule la décision « non »
+désactive la recherche. Les tests 3 et 4 partagent la classe `IndexationPdf`.
+
+Pour vérifier les deux chemins, lancer `TestPasDeRag` et saisir « Bonjour »,
+puis « Comment fonctionne le perceptron de Rosenblatt ? ». La trace
+`Routage vers ml.pdf` doit apparaître uniquement pour la seconde question.
